@@ -1,0 +1,45 @@
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: aegis_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - aegis_network
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: aegis_backend
+    ports:
+      - "5000:5000"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017/
+      - OLLAMA_URL=http://host.docker.internal:11434
+    depends_on:
+      - mongodb
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - aegis_network
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: aegis_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - aegis_network
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+
+networks:
+  aegis_network:
+    driver: bridge
